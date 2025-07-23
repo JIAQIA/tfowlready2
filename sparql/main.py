@@ -265,10 +265,10 @@ class Translator(object):
     self.current_parameter += 1
     return self.current_parameter
   
-  def get_recursive_preliminary_select(self, triple, fixed, fixed_var, prelim_triples):
+  def get_recursive_preliminary_select(self, parent_query, triple, fixed, fixed_var, prelim_triples):
     prelim = self.recursive_preliminary_selects.get((triple, fixed, fixed_var, tuple(prelim_triples)))
     if not prelim:
-      self.recursive_preliminary_selects[triple, fixed, fixed_var, tuple(prelim_triples)] = prelim = SQLRecursivePreliminaryQuery("prelim%s" % (len(self.preliminary_selects) + 1), triple, fixed, fixed_var)
+      self.recursive_preliminary_selects[triple, fixed, fixed_var, tuple(prelim_triples)] = prelim = SQLRecursivePreliminaryQuery("prelim%s" % (len(self.preliminary_selects) + 1), triple, fixed, fixed_var, False, parent_query)
       self.preliminary_selects.append(prelim)
       prelim.build(triple, prelim_triples)
     return prelim
@@ -819,7 +819,7 @@ class SQLQuery(FuncSupport):
     if self.triples: raise ValueError("Cannot parse triples twice!")
     self.block = triples
     self.triples.extend(triples)
-        
+    
     if self.raw_selects is None: raise ValueError("Need to call parse_selects() before finalizing triples!")
     
     if self.raw_selects == "*":
@@ -887,10 +887,9 @@ class SQLQuery(FuncSupport):
         if  p.name == "VAR": vars.append(self.parse_var(p))
         
         prelim_triples = self.extract_triples(self.triples, vars, triple)
-        
         if triple in remnant_triples: remnant_triples.remove(triple)
         remnant_triples.difference_update(prelim_triples)
-        prelim = self.translator.get_recursive_preliminary_select(triple, fixed, fixed_var, prelim_triples)
+        prelim = self.translator.get_recursive_preliminary_select(self, triple, fixed, fixed_var, prelim_triples)
         triple.local_table_type = prelim.name
         triple.consider_p = False
         if not(fixed_var and prelim_triples):
@@ -1003,7 +1002,7 @@ class SQLQuery(FuncSupport):
             else:
               var.bindings.insert(0, "%s.col%s_o" % (prelim.name, i + 1)) # Favor static binding, because it is never optional
               conditions.append("%s=%s.col%s_o" % (sql, prelim.name, i + 1))
-    
+              
     for triple in self.triples: # Pass 6: create triples tables and conditions
       if   isinstance(triple, Bind):
         self.parse_bind(triple)
@@ -1035,7 +1034,7 @@ class SQLQuery(FuncSupport):
       else:
         conditions = self.conditions
       self.translator.next_table_id += 1
-      
+
       if triple.consider_s: self.create_conditions(conditions, table, "s", s)
       if triple.consider_p: self.create_conditions(conditions, table, "p", p, triple.likelihood_p)
       if triple.consider_o: self.create_conditions(conditions, table, "o", o, triple.likelihood_o)
@@ -1110,8 +1109,7 @@ class SQLQuery(FuncSupport):
     while True:
       r = [triple for triple in triples if (not triple == except_triple) and isinstance(triple, (Triple, Filter, Bind)) and (not triple.var_names.isdisjoint(var_names))]
       var_names2 = { var_name for triple in r for var_name in triple.var_names }
-      if var_names2 == var_names:
-        return r
+      if var_names2 == var_names: return r
       var_names = var_names2
       
   def create_conditions(self, conditions, table, n, x, likelihood = None):
@@ -1145,7 +1143,7 @@ class SQLQuery(FuncSupport):
       if isinstance(x, Variable):
         if not x.initial_query: x.initial_query = self
         x.bindings.append("%s.%s" % (table.name, n))
-    
+        
   def try_create_in_conditions(self, conditions, x, prelim):
     if prelim.optional or (len(prelim.columns) != 1) or (x is None): return False
 
@@ -1193,7 +1191,7 @@ class SQLQuery(FuncSupport):
                                   selects = ["1"] # Nothing to select (see TestSPARQL.test_128)
       else:                       selects = ["%s.%s" % (self.tables[0].name, col) for col in self.translator.table_type_2_cols[self.tables[0].type]]
     else:                         selects = []
-    
+
     def do_select(select):
       nonlocal selected_parameter_index
       if isinstance(select, str) and select.startswith("?"): select = self.vars[select]
@@ -1242,10 +1240,10 @@ class SQLQuery(FuncSupport):
       self.columns.append(Column(var_name, sql_type, sql, "col%s_o" % i, j)); j += 1
       if not sql_d is None:
         self.columns.append(Column(var_name, sql_d_type, sql_d, "col%s_d" % i, j)); j += 1
-
+        
     if self.preliminary:
       self.translator.table_type_2_cols[self.name] = [column.name for column in self.columns]
-    
+      
   def set_column_names(self, names):
     for column, name in zip(self.columns, names): column.name = name
     
@@ -1372,12 +1370,13 @@ class SQLNestedQuery(SQLQuery):
   
 
 class SQLRecursivePreliminaryQuery(SQLQuery):
-  def __init__(self, name, triple, fixed, fixed_var, is_delete = False):
+  def __init__(self, name, triple, fixed, fixed_var, is_delete = False, parent_query = None):
     s, p, o = triple
     translator = CURRENT_TRANSLATOR.get()
     self.fixed        = fixed
     self.fixed_var    = fixed_var
     self.non_fixed    = "o" if fixed == "s" else "s"
+    self.parent_query = parent_query
     
     if isinstance(p, NegatedPropPath): self.need_d = True
     else:                              self.need_d = (p.modifier == "?") and not isinstance(triple.Prop, ObjectPropertyClass)
@@ -1396,6 +1395,7 @@ class SQLRecursivePreliminaryQuery(SQLQuery):
     else:                                 value = s if self.fixed == "s" else o
     self.parse_selects([value] + ["'o'"] * self.need_d + [value] * self.need_orig + ["0"] * self.need_nb)
     self.parse_triples(prelim_triples)
+    
     self.finalize_columns()
     self.set_column_names(column_names)
     
@@ -1420,7 +1420,7 @@ class SQLRecursivePreliminaryQuery(SQLQuery):
           
     else:
       self.create_conditions(p_direct_conditions, Table(None, "q", "quads2" if self.need_d else "objs"), "p", p)
-      
+        
     self.extra_sql = ""
     if p_direct_conditions:
       self.extra_sql += """
@@ -1449,6 +1449,7 @@ SELECT q.%s%s%s%s%s FROM %s q, %s rec WHERE %s %sAND q.%s=rec.%s""" % (
   self.name, " AND ".join(p_inversed_conditions),
   "AND rec.nb=0 " if p.modifier == "?" else "",
   self.non_fixed, self.non_fixed)
+
 
     
       

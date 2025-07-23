@@ -9699,6 +9699,10 @@ class TestSPARQL(BaseTest, unittest.TestCase):
     assert len(r) == 3
     assert { tuple(x) for x in r } == { (onto.b1, locstr("label_b", "en")), (onto.b3, locstr("label_b", "fr")), (onto.b3, "b3") }
     
+    q, r = self.sparql(world, """SELECT  ?b ?l  { ?b a onto:B . OPTIONAL { ?b rdfs:label ?l . } FILTER( ! BOUND(?l)) }""")
+    assert len(r) == 1
+    assert { tuple(x) for x in r } == { (onto.b2, None) }
+    
   def test_98(self):
     world, onto = self.prepare1()
     q, r = self.sparql(world, """SELECT  ?x ?b  { ?x a owl:NamedIndividual . OPTIONAL { ?x a ?b . ?b rdfs:subClassOf* onto:B . } }""")
