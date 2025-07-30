@@ -812,6 +812,7 @@ version 2 - 0.49
 * Optimize STATIC SPARQL extention when used in simple union
 * Bugfixes:
   * Fix BOUND() SPARQL function
+  * Fix SPARQL queries with 2 recursive parts that refer to each other
 
 Links
 -----

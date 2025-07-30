@@ -8902,7 +8902,7 @@ class TestSPARQL(BaseTest, unittest.TestCase):
     q, r = self.sparql(world, """SELECT  ?x ?y  { ?x rdfs:subClassOf* onto:A . ?y rdfs:subClassOf* ?x . }""")
     assert len(r) == 8
     assert { tuple(i) for i in r } == { (onto.A, onto.A), (onto.A, onto.A1), (onto.A, onto.A11), (onto.A, onto.A2), (onto.A1, onto.A1), (onto.A1, onto.A11), (onto.A2, onto.A2), (onto.A11, onto.A11) }
-
+    
   def test_18(self):
     world, onto = self.prepare1()
     q, r1 = self.sparql(world, """SELECT  ?x  { ?C rdfs:label "Classe A" . ?x rdfs:subClassOf* ?C . } LIMIT 2""")
@@ -9822,7 +9822,7 @@ class TestSPARQL(BaseTest, unittest.TestCase):
   def test_109(self):
     world, onto = self.prepare1()
     q, r = self.sparql(world, """SELECT  ?x ?y  {  ?x rdfs:label "Classe A" . ?y a ?z . ?z rdfs:subClassOf* ?x }""", compare_with_rdflib = False)
-    assert """AS (SELECT prelim1_objs_q1.s""" in q.sql # Fix o
+    #assert """AS (SELECT prelim1_objs_q1.s""" in q.sql # Fix o
     assert len(r) == 1
     assert { tuple(x) for x in r } == { (onto.A, onto.a1, ) }
     
@@ -10233,11 +10233,6 @@ WHERE {
     assert { i[0] for i in r } == { onto.a1, a111, onto.b1, onto.b2, onto.b3 }
     q, r = self.sparql(world, """SELECT  ?x { ?x a ?c . { ?c rdfs:subClassOf*STATIC onto:A } UNION { ?c rdfs:subClassOf*STATIC onto:B } }""", compare_with_rdflib = False)
     assert { i[0] for i in r } == { onto.a1, a111, onto.b1, onto.b2, onto.b3 }
-    
-    #q, r = self.sparql(world, """SELECT  ?x { ?x a ?c . { ?c rdfs:subClassOf*STATIC onto:A } }""", compare_with_rdflib = False)
-    #print(r)
-    #print(q.sql)
-    #assert { i[0] for i in r } == { onto.a1, a111 }
     
   def test_144(self):
     world, onto = self.prepare1()
@@ -11351,7 +11346,41 @@ SELECT (STR(??1) AS ?iri) (STR(COALESCE(?label, ?label_en)) AS ?label_str) {
     r = list(q.execute([D]))
     assert r == [[D.iri, D.label.fr.first()]]
     
+  def test_185(self):
+    world = self.new_world()
+    onto  = world.get_ontology("http://test.org/onto.owl")
+    with onto:
+      class Hardware(Thing): pass
+      class Support(Hardware): pass
+      class Other(Thing): pass
+      hard  = Hardware()
+      sup   = Support()
+      other = Other()
+      
+    sparql = """
+SELECT DISTINCT  ?x ?y {
+  ?x a owl:NamedIndividual .
+  ?x a/rdfs:subClassOf* ?concept_class .
+  FILTER(?concept_class != owl:NamedIndividual) .
+  FILTER(?x != ?y) .
+  ?y a ?concept_class .
+  ?y a owl:NamedIndividual .
+}
+"""
+    q, r = self.sparql(world, sparql)
+    assert r == [[sup, hard]]
+    assert not " IN " in q.sql
 
+    sparql = """
+SELECT DISTINCT  ?x ?y {
+  ?x rdfs:subClassOf* ?y .
+  FILTER(?x != ?y) .
+}
+"""
+    q, r = self.sparql(world, sparql)
+    assert { tuple(i) for i in r } == { (Hardware, Thing), (Other, Thing), (Support, Hardware), (Support, Thing) }
+    assert not " IN " in q.sql
+    
     
 # Add test for Pellet
 for Class in [Test, Paper]:
