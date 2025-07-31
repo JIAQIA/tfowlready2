@@ -1094,8 +1094,8 @@ class SQLQuery(FuncSupport):
       
     for triple in self.triples: # Pass 7: create filters (at the end to ensure all bindings are available)
       if isinstance(triple, Filter):
-        if (not triple in selected_non_preliminary_triples): continue
-        self.parse_filter(triple)
+        if triple in selected_non_preliminary_triples:
+          self.parse_filter(triple)
         
   def get_fix_levels(self, vars0, exclude_triple = None):
     vars0_names = { var.name for var in vars0 }
