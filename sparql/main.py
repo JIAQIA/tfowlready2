@@ -72,18 +72,6 @@ class Translator(object):
 
     sql += self.main_query.sql()
     
-    if self.solution_modifier[0]:
-      sql += " GROUP BY %s" % ", ".join(self.main_query.parse_expression(x) for x in self.solution_modifier[0])
-    if self.solution_modifier[1]:
-      sql += " HAVING %s" % self.main_query.parse_expression(self.solution_modifier[1])
-    if self.solution_modifier[2]:
-      sql += " ORDER BY %s" % ", ".join(self.main_query.parse_expression(x) for x in self.solution_modifier[2])
-    if self.solution_modifier[3]:
-      sql += " LIMIT %s"  % self._to_sql(self.solution_modifier[3])
-    if self.solution_modifier[4]:
-      if not self.solution_modifier[3]: sql += " LIMIT -1" # SQLite requires a LIMIT clause before the OFFSET clause
-      sql += " OFFSET %s" % self._to_sql(self.solution_modifier[4])
-      
     nb_parameter = max(self.current_parameter, self.max_fixed_parameter)
     parameter_datatypes = []
     if self.escape_mark in sql:
@@ -231,8 +219,8 @@ class Translator(object):
         s.append(query, "UNION")
       s.finalize_compounds()
       
-      
-    if (not preliminary) and solution_modifier: self.solution_modifier = solution_modifier
+    if (not preliminary) and solution_modifier: s.solution_modifier = solution_modifier
+    
     return s
 
   def expand_prefix(self, prefix):
@@ -672,6 +660,7 @@ class SQLQuery(FuncSupport):
     self.select_simple_union      = False
     self.optional                 = False
     self.is_delete                = is_delete
+    self.solution_modifier        = [None, None, None, None, None]
     
   def __repr__(self): return "<%s '%s'>" % (self.__class__.__name__, self.sql())
 
@@ -744,6 +733,19 @@ class SQLQuery(FuncSupport):
           sql = """VALUES (%s)""" % (",".join(str(column.binding) for column in self.columns))
         
     if self.extra_sql: sql += " %s" % self.extra_sql
+
+    if self.solution_modifier[0]:
+      sql += "\nGROUP BY %s" % ", ".join(self.parse_expression(x) for x in self.solution_modifier[0])
+    if self.solution_modifier[1]:
+      sql += "\nHAVING %s" % self.parse_expression(self.solution_modifier[1])
+    if self.solution_modifier[2]:
+      sql += "\nORDER BY %s" % ", ".join(self.parse_expression(x) for x in self.solution_modifier[2])
+    if self.solution_modifier[3]:
+      sql += "\nLIMIT %s"  % self.translator._to_sql(self.solution_modifier[3])
+    if self.solution_modifier[4]:
+      if not self.solution_modifier[3]: sql += "\nLIMIT -1" # SQLite requires a LIMIT clause before the OFFSET clause
+      sql += "\nOFFSET %s" % self.translator._to_sql(self.solution_modifier[4])
+      
     if self.preliminary:
       return """%s(%s) AS (%s)""" % (self.name, ", ".join(column.name for column in self.columns), sql)
     return sql
@@ -1396,6 +1398,7 @@ class SQLCompoundQuery(object):
     self.columns                 = []
     self.conditions              = []
     self.name_2_table            = {}
+    self.solution_modifier       = [None, None, None, None, None]
     
   def __repr__(self): return "<%s '%s'>" % (self.__class__.__name__, self.sql())
   
