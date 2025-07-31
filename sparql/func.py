@@ -402,7 +402,6 @@ SELECT DISTINCT ?x {
             e_type, ed = self.infer_expression_type(expression[2])
             return "IIF(TYPEOF(%s)='integer', %s, %s)" % (ed, ed, owlready2.rdf_langstring)
           elif func == "BOUND":
-            #return "(%s!='o')" % self.parse_expression(expression[2])
             return "(%s IS NOT NULL)" % self.parse_expression(expression[2])
           elif func == "YEAR":
             return "CAST(SUBSTR(%s, 1, 4) AS INTEGER)" % self.parse_expression(expression[2])

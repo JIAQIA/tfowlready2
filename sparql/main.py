@@ -936,7 +936,6 @@ class SQLQuery(FuncSupport):
     selected_non_preliminary_triples = frozenset(self.extract_triples(non_preliminary_triples, self.vars_needed_for_select))
     selected_non_preliminary_triples = selected_non_preliminary_triples | remnant_triples
     
-    
     vars_needing_binding = set(self.vars_needed_for_select)
     for triple in self.triples: # Pass 4: compute number of bindings per variable
       if   isinstance(triple, (Bind, Filter)):
@@ -1095,8 +1094,9 @@ class SQLQuery(FuncSupport):
       
     for triple in self.triples: # Pass 7: create filters (at the end to ensure all bindings are available)
       if isinstance(triple, Filter):
+        if (not triple in selected_non_preliminary_triples): continue
         self.parse_filter(triple)
-      
+        
   def get_fix_levels(self, vars0, exclude_triple = None):
     vars0_names = { var.name for var in vars0 }
     fix_levels  = defaultdict(float)
@@ -1499,7 +1499,7 @@ class SQLRecursivePreliminaryQuery(SQLQuery):
     
   def build(self, triple, prelim_triples):
     triple.prelim_query = self
-
+    
     s, p, o = triple
     if self.non_fixeds:
       column_names = self.non_fixeds + ["d"] * self.need_d + self.fixeds * self.need_orig + ["nb"] * self.need_nb
