@@ -812,6 +812,7 @@ version 2 - 0.49
 * Optimize STATIC SPARQL extention when used in simple union
 * Support SPARQL queries using GROUP BY, HAVING, ORDER BY, LIMIT and/or OFFSET in subqueries
 * Bugfixes:
+  * Fix usage of OWL classes as individual's attribute value (e.g. individual.attribute = Class)
   * Fix BOUND() SPARQL function
   * Fix SPARQL queries with 2 recursive parts that refer to each other
   * Fix SPARQL queries with FILTER referring to variables inside a recursive part

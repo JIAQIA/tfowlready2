@@ -964,7 +964,7 @@ class Ontology(Namespace, _GraphManager):
       f = fileobj or _get_onto_file(self._orig_base_iri, self.name, "r", only_local)
     else:
       f = ""
-    
+
     if reload_if_newer and not(f.startswith("http:") or f.startswith("https:")):
       reload = os.path.getmtime(f) > self.graph.get_last_update_time()
       
