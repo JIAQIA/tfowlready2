@@ -542,7 +542,7 @@ class PreparedModifyQuery(PreparedQuery):
             elif type == "any":           triple.append(None)
             else:                         triple.append(value)
           self.world._del_triple_with_update(*triple)
-
+          
         for type, value in self.full_deletes:
           storid = None
           if   type == "vars":          storid = results[value]
