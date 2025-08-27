@@ -1131,6 +1131,7 @@ class UnionBlock(Block):
     if len(ss) > 1: nb_many += 1; n = 0
     if len(ps) > 1: nb_many += 1; n = 1
     if len(os) > 1: nb_many += 1; n = 2
+
     if nb_many > 1:  return None
     if nb_many == 0: return None
     if n == 1: # Prop; prop path modifier not supported in that case
@@ -1139,8 +1140,11 @@ class UnionBlock(Block):
         
     vs = [i[0][n] for i in self]
     for v in vs:
-      if (not isinstance(v, rply.Token)) or (v.name != "IRI"): return None
-      
+      if not isinstance(v, rply.Token): return None
+      if not v.name in { "IRI", "STRING", "INTEGER", "DECIMAL", "DOUBLE", "BOOL" }: return None
+    #for v in vs:
+    #  if (not isinstance(v, rply.Token)) or (v.name != "IRI"): return None
+    
     r = list(self[0][0])
     r[n] = SimpleUnion(vs)
     r = Triple(r)
@@ -1286,7 +1290,7 @@ class SimpleUnion(SpecialCondition):
     self.items = items
     
   def create_conditions(self, conditions, table, n):
-    conditions.append("%s.%s IN (%s)" % (table.name, n, ",".join(str(p.storid) for p in self.items)))
+    conditions.append("%s.%s IN (%s)" % (table.name, n, ",".join(str(p.storid) if p.name == "IRI" else p.value for p in self.items)))
 
   def __repr__(self): return "<SimpleUnion %s>" % self.items
   def __str__ (self): return ",".join(str(i) for i in self.items)
