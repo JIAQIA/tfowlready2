@@ -1141,7 +1141,7 @@ class UnionBlock(Block):
     vs = [i[0][n] for i in self]
     for v in vs:
       if not isinstance(v, rply.Token): return None
-      if not v.name in { "IRI", "STRING", "INTEGER", "DECIMAL", "DOUBLE", "BOOL" }: return None
+      if not v.name in { "IRI", "STRING", "INTEGER", "DECIMAL", "DOUBLE", "BOOL", "PARAM" }: return None
     #for v in vs:
     #  if (not isinstance(v, rply.Token)) or (v.name != "IRI"): return None
     
