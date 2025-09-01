@@ -947,9 +947,7 @@ def f(p):
   p[0].value = p[0].value.upper()
   p[0].name = "FUNC"
   p[8].value += " "
-  #del p[4:8]
   p[4:8] = [rply.Token(",", ","), p[7]]
-  print("!!!", p)
   return p
 @pg.production("aggregate : AGGREGATE_FUNC ( DISTINCT? expression ORDER_BY expression )")
 def f(p):
@@ -957,8 +955,6 @@ def f(p):
   p[0].value = p[0].value.upper()
   p[0].name = "FUNC"
   p[4].value += " "
-  #del p[4:8]
-  print("!!!", p)
   return p
 
 @pg.production("exists : EXISTS group_graph_pattern")
