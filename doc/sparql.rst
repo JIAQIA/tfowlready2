@@ -298,6 +298,8 @@ The following functions are supported by Owlready, but not standard:
 In Owlready, INSERT and DELETE queries can have a GROUP BY, HAVING and/or ORDER BY clauses.
 This is normally not allowed by the SPARQL specification.
 
+In Owlready, the GROUP_CONCAT() aggregate function accept an "ORDER BY ..." extra parameter, for ordering the elements.
+
 
 Prepare SPARQL queries
 ----------------------

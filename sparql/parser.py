@@ -941,6 +941,16 @@ def f(p):
   if len(p) > 5:
     p[4:-1] = [rply.Token(",", ","), p[-2]]
   return p
+@pg.production("aggregate : AGGREGATE_FUNC ( DISTINCT? expression ORDER_BY expression )")
+@pg.production("aggregate : AGGREGATE_FUNC ( DISTINCT? expression ORDER_BY expression ; SEPARATOR = string )")
+def f(p):
+  if p[2]: p[2].value += " "
+  p[0].value = p[0].value.upper()
+  p[0].name = "FUNC"
+  p[4].value += " "
+  if len(p) > 7:
+    p[6:-1] = [rply.Token(",", ","), p[-2]]
+  return p
 
 @pg.production("exists : EXISTS group_graph_pattern")
 @pg.production("not_exists : NOT_EXISTS group_graph_pattern")
@@ -1288,9 +1298,15 @@ class SimpleUnion(SpecialCondition):
   inversed = False
   def __init__(self, items):
     self.items = items
+
+  def _map_token(self, p):
+    if   p.name == "IRI":   return str(p.storid)
+    elif p.name == "PARAM": return p.value[1:]
+    else:                   return p.value
     
   def create_conditions(self, conditions, table, n):
-    conditions.append("%s.%s IN (%s)" % (table.name, n, ",".join(str(p.storid) if p.name == "IRI" else p.value for p in self.items)))
+    #conditions.append("%s.%s IN (%s)" % (table.name, n, ",".join(str(p.storid) if p.name == "IRI" else p.value for p in self.items)))
+    conditions.append("%s.%s IN (%s)" % (table.name, n, ",".join(self._map_token(p) for p in self.items)))
 
   def __repr__(self): return "<SimpleUnion %s>" % self.items
   def __str__ (self): return ",".join(str(i) for i in self.items)
