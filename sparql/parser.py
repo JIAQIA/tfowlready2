@@ -941,15 +941,24 @@ def f(p):
   if len(p) > 5:
     p[4:-1] = [rply.Token(",", ","), p[-2]]
   return p
+@pg.production("aggregate : AGGREGATE_FUNC ( DISTINCT? expression ; SEPARATOR = string ORDER_BY expression )")
+def f(p):
+  if p[2]: p[2].value += " "
+  p[0].value = p[0].value.upper()
+  p[0].name = "FUNC"
+  p[8].value += " "
+  #del p[4:8]
+  p[4:8] = [rply.Token(",", ","), p[7]]
+  print("!!!", p)
+  return p
 @pg.production("aggregate : AGGREGATE_FUNC ( DISTINCT? expression ORDER_BY expression )")
-@pg.production("aggregate : AGGREGATE_FUNC ( DISTINCT? expression ORDER_BY expression ; SEPARATOR = string )")
 def f(p):
   if p[2]: p[2].value += " "
   p[0].value = p[0].value.upper()
   p[0].name = "FUNC"
   p[4].value += " "
-  if len(p) > 7:
-    p[6:-1] = [rply.Token(",", ","), p[-2]]
+  #del p[4:8]
+  print("!!!", p)
   return p
 
 @pg.production("exists : EXISTS group_graph_pattern")

@@ -299,6 +299,7 @@ In Owlready, INSERT and DELETE queries can have a GROUP BY, HAVING and/or ORDER 
 This is normally not allowed by the SPARQL specification.
 
 In Owlready, the GROUP_CONCAT() aggregate function accept an "ORDER BY ..." extra parameter, for ordering the elements.
+Here are examples: GROUP_CONCAT(?name ORDER BY ?name), GROUP_CONCAT(?name ; SEPARATOR = ", " ORDER BY ?name).
 
 
 Prepare SPARQL queries
