@@ -1276,7 +1276,7 @@ class Triple(tuple):
     self.var_names    = { x.value for x in self if x.name == "VAR" }
     p_storid = getattr(self[1], "storid", None)
     self.Prop = p_storid and CURRENT_TRANSLATOR.get().world._get_by_storid(p_storid)
-    
+
     if   self[2].name == "IRI":          self.table_type = "objs"
     elif self[2].name in _DATA_TYPE:     self.table_type = "datas"
     elif p_storid in _OBJ_PROPS:         self.table_type = "objs"
@@ -1285,7 +1285,6 @@ class Triple(tuple):
     elif isinstance(self.Prop, ObjectPropertyClass): self.table_type = "objs"
     elif isinstance(self.Prop, DataPropertyClass):   self.table_type = "datas"
     else:                                            self.table_type = "quads2"
-      
     
   def _get_ordered_vars(self, vars, ordered_vars):
     if self[1].inversed: triple = self[::-1]

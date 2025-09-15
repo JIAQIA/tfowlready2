@@ -222,7 +222,7 @@ class Translator(object):
     if (not preliminary) and solution_modifier: s.solution_modifier = solution_modifier
     
     return s
-
+  
   def expand_prefix(self, prefix):
     expanded = self.prefixes.get(prefix)
     if expanded: return expanded
@@ -232,7 +232,7 @@ class Translator(object):
         self.prefixes[prefix] = ontology.base_iri
         return ontology.base_iri
     raise ValueError("Undefined prefix '%s'!" % prefix)
-
+  
   def abbreviate(self, entity):
     if self.error_on_undefined_entities:
       r = self.world._abbreviate(entity, False)
