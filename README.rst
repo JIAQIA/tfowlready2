@@ -809,6 +809,7 @@ version 2 - 0.48
 version 2 - 0.49
 ****************
 
+* Support custom Python-defined SPARQL functions (thanks Ehe)
 * Optimize STATIC SPARQL extention when used in simple union
 * Optimize SPARQL simple UNION on literals and paramaters
 * Support SPARQL queries using GROUP BY, HAVING, ORDER BY, LIMIT and/or OFFSET in subqueries

@@ -11381,7 +11381,44 @@ SELECT DISTINCT  ?x ?y {
     assert { tuple(i) for i in r } == { (Hardware, Thing), (Other, Thing), (Support, Hardware), (Support, Thing) }
     assert not " IN " in q.sql
     
+  def test_186(self):
+    world = self.new_world()
+    onto  = world.get_ontology("http://test.org/onto.owl")
+
+    def plus_one(x): return x + 1
+    world.register_sparql_function(plus_one, int, True)
     
+    def somme(x, y): return x + y
+    world.register_sparql_function(somme, int, True)
+    
+    with onto:
+      class C(Thing): pass
+      class p(C >> int): pass
+      class q(C >> int): pass
+      c = C(p = [1, 2, 3], q = [5])
+      
+    sparql = """
+SELECT (py_func_plus_one(?p) AS ?r) {
+  ?c a onto:C .
+  ?c onto:p ?p .
+}
+ORDER BY ?r
+"""
+    q, r = self.sparql(world, sparql, compare_with_rdflib = False)
+    assert r == [[2], [3], [4]]
+    
+    sparql = """
+SELECT (py_func_somme(?p, ?q) AS ?r) {
+  ?c a onto:C .
+  ?c onto:p ?p .
+  ?c onto:q ?q .
+}
+ORDER BY ?r
+"""
+    q, r = self.sparql(world, sparql, compare_with_rdflib = False)
+    assert r == [[6], [7], [8]]
+    
+      
 # Add test for Pellet
 for Class in [Test, Paper]:
   if Class:

@@ -268,39 +268,7 @@ Finally, Owlready also accepts lists as parameter values, when the parameter is 
    }
    """)
    >>> list(q.execute([["label1", "label2"]]))
-   
-
-Non-standard additions to SPARQL
---------------------------------
-
-The following functions are supported by Owlready, but not standard:
-
- * The SIMPLEREPLACE(a, b) function is a version of REPLACE() that does not support Regex. It works like Python or SQLite3 replace,
-   and has better performances.
-   
- * THE LIKE(a, b) function performs similarly to the SQL Like operator. It is more limited, but faster than the Regex SPARQL functions.
-   
- * THE FTS(a, b) function performs a Full-text-Search (FTS), allowing for very fast text searching.
-   Please refer to the Full Text Search documentation in the :doc:`annotations` chapter.
-   
- * The NEWINSTANCEIRI() function create a new IRI for an instance of the class given as argument. This IRI is similar to those
-   created by default by Owlready. Note that the function creates 2 RDF triples, asserting that the new individual is an
-   OWL NamedIndividual and an instance of the desired class passed as argument.
-
- * The LOADED(iri) function returns True if the entity with the given IRI is currently loaded in Python, and False otherwise.
-
- * The STORID(iri) function returns the integer Store-ID used by Owlready in the quadstore for representing the entity.
-
- * The DATE(), TIME() and DATETIME() functions can be used to handle date and time. They behave as in SQLite3 (see https://www.sqlite.org/lang_datefunc.html).
-
- * The DATE_SUB(), DATE_ADD(), DATETIME_SUB and DATETIME_ADD() functions can be used to substract or add a time duration to a date or a datetime, for example : DATETIME_ADD(NOW(), "P1Y"^^xsd:duration)
-
-In Owlready, INSERT and DELETE queries can have a GROUP BY, HAVING and/or ORDER BY clauses.
-This is normally not allowed by the SPARQL specification.
-
-In Owlready, the GROUP_CONCAT() aggregate function accept an "ORDER BY ..." extra parameter, for ordering the elements.
-Here are examples: GROUP_CONCAT(?name ORDER BY ?name), GROUP_CONCAT(?name ; SEPARATOR = ", " ORDER BY ?name).
-
+ 
 
 Prepare SPARQL queries
 ----------------------
@@ -341,6 +309,83 @@ The following attributes are availble on the PreparedQuery object:
    
    For INSERT and DELETE query, the .sql translation only involves the WHERE part. Insertions and deletions are
    performed in Python, not in SQL, in order to update the modified Owlready Python objects, if needed.
+    
+
+Define additional SPARQL functions in Python
+--------------------------------------------
+
+The World.register_sparql_function function can be used to declare a new SPARQL function from a Python function.
+
+It takes the following parameters:
+
+* func: the Python function
+  
+* return_type: the type returned, e.g. int, float or str
+
+* deterministic: True if the function is deterministic, e.g. for the same parameters, it always return the same value (default: False)
+
+* name: the name of the function (default is to use its Python name)
+
+* num_params: the number or parameters of the function (default is to guess it automatically, use -1 if the number of arguments may vary)
+
+Then, the function can be used as any SPARQL function, with the "PY_FUNC_" prefix. Here is an example:
+
+
+::
+   
+   def plus_one(x): return x + 1
+   default_world.register_sparql_function(plus_one, int, True)
+
+   print(list(default_world.sparql("""
+     SELECT (py_func_plus_one(?i) AS ?r) {
+       ?x onto:integer_prop ?i .
+     }
+   """)))
+
+
+
+Performance tips
+----------------
+
+ * **Avoid using annotations:** Annotations are totally untyped, i.e. their value can be object or datatype. This causes
+   important performance loss in SPARQL.
+   
+   If you cannot avoid using annotations, you may add the Store-ID of your annotations in owlready2.sparql.parser._OBJ_PROPS
+   or owlready2.sparql.parser._DATA_PROPS to force them to be treated as ObjectProperties or DataProperties.
+   
+   Notice that by default, rdfs:label and rdfs:comment are already added to _DATA_PROPS.
+
+
+Non-standard additions to SPARQL
+--------------------------------
+
+The following functions are supported by Owlready, but not standard:
+
+ * The SIMPLEREPLACE(a, b) function is a version of REPLACE() that does not support Regex. It works like Python or SQLite3 replace,
+   and has better performances.
+   
+ * THE LIKE(a, b) function performs similarly to the SQL Like operator. It is more limited, but faster than the Regex SPARQL functions.
+   
+ * THE FTS(a, b) function performs a Full-text-Search (FTS), allowing for very fast text searching.
+   Please refer to the Full Text Search documentation in the :doc:`annotations` chapter.
+   
+ * The NEWINSTANCEIRI() function create a new IRI for an instance of the class given as argument. This IRI is similar to those
+   created by default by Owlready. Note that the function creates 2 RDF triples, asserting that the new individual is an
+   OWL NamedIndividual and an instance of the desired class passed as argument.
+
+ * The LOADED(iri) function returns True if the entity with the given IRI is currently loaded in Python, and False otherwise.
+
+ * The STORID(iri) function returns the integer Store-ID used by Owlready in the quadstore for representing the entity.
+
+ * The DATE(), TIME() and DATETIME() functions can be used to handle date and time. They behave as in SQLite3 (see https://www.sqlite.org/lang_datefunc.html).
+
+ * The DATE_SUB(), DATE_ADD(), DATETIME_SUB and DATETIME_ADD() functions can be used to substract or add a time duration to a date or a datetime, for example : DATETIME_ADD(NOW(), "P1Y"^^xsd:duration)
+
+In Owlready, INSERT and DELETE queries can have a GROUP BY, HAVING and/or ORDER BY clauses.
+This is normally not allowed by the SPARQL specification.
+
+In Owlready, the GROUP_CONCAT() aggregate function accept an "ORDER BY ..." extra parameter, for ordering the elements.
+Here are examples: GROUP_CONCAT(?name ORDER BY ?name), GROUP_CONCAT(?name ; SEPARATOR = ", " ORDER BY ?name).
 
 
 Open a SPARQL endpoint
@@ -398,7 +443,7 @@ Using RDFlib for executing SPARQL queries
 
 The Owlready quadstore can be accessed as an RDFlib graph, which can be used to perform SPARQL queries.
 
-However, RDFlib performances are much lower than those of Owlready; so I recommend using the Owlready native SPARQL engine.
+However, RDFlib performances are much lower than those of Owlready; so I now recommend using the Owlready native SPARQL engine.
 
 Here is an example.
 
