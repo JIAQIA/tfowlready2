@@ -876,28 +876,11 @@ class SQLQuery(FuncSupport):
       triple.consider_s = triple.consider_p = triple.consider_o = True
       
       if p.modifier:
-        # if   (s.name != "VAR"): fixed = "s"
-        # elif (o.name != "VAR"): fixed = "o"
-        # else:
-        #   fix_levels = self.get_fix_levels([self.parse_var(s), self.parse_var(o)], triple)
-        #   if fix_levels[self.parse_var(s)] >= fix_levels[self.parse_var(o)]: fixed = "s"
-        #   else:                                                              fixed = "o"
-          
-        # non_fixed = "o" if fixed == "s" else "s"
-        # vars = []
-        # if   (s.name == "VAR") and (fixed == "s"): fixed_var = s
-        # elif (o.name == "VAR") and (fixed == "o"): fixed_var = o
-        # else:                                      fixed_var = None
-        # if fixed_var: vars.append(self.parse_var(fixed_var))
-        # if  p.name == "VAR": vars.append(self.parse_var(p))
-        
         can_use_in = self.can_use_in(triple)
-        #print("CAN_USE_IN", can_use_in, triple)
         
         non_fixeds = []
         fixed_vars = []
         vars       = []
-        #if can_use_in:
         fixeds = []
         if s.name != "VAR": fixeds.append("s")
         if o.name != "VAR": fixeds.append("o")
@@ -910,8 +893,6 @@ class SQLQuery(FuncSupport):
 
         if not "s" in fixeds: non_fixeds.append("s")
         if not "o" in fixeds: non_fixeds.append("o")
-        #else:
-        #  fixeds = ["s", "o"]
           
         if (s.name == "VAR") and ("s" in fixeds): fixed_vars.append(s)
         if (o.name == "VAR") and ("o" in fixeds): fixed_vars.append(o)
@@ -925,9 +906,6 @@ class SQLQuery(FuncSupport):
         triple.local_table_type = prelim.name
         triple.consider_p = False
         
-        #if not(fixed_var and prelim_triples):
-        #  if fixed == "s": triple.consider_s = False
-        #  else:            triple.consider_o = False
         if not(fixed_vars and prelim_triples):
           if "s" in fixeds: triple.consider_s = False
           if "o" in fixeds: triple.consider_o = False
@@ -1080,7 +1058,7 @@ class SQLQuery(FuncSupport):
       else:
         conditions = self.conditions
       self.translator.next_table_id += 1
-      
+
       if triple.consider_s: self.create_conditions(conditions, table, "s", s)
       if triple.consider_p: self.create_conditions(conditions, table, "p", p, triple.likelihood_p)
       if triple.consider_o: self.create_conditions(conditions, table, "o", o, triple.likelihood_o)
@@ -1098,7 +1076,7 @@ class SQLQuery(FuncSupport):
       if isinstance(triple, Filter):
         if triple in selected_non_preliminary_triples:
           self.parse_filter(triple)
-        
+          
   def get_fix_levels(self, vars0, exclude_triple = None):
     vars0_names = { var.name for var in vars0 }
     fix_levels  = defaultdict(float)
@@ -1351,6 +1329,7 @@ class SQLQuery(FuncSupport):
     elif isinstance(x, Variable):
       if not x.bindings: return None, None, None, None
       binding = x.get_binding(self)
+
       if   x.type == "objs":  return binding, "objs", None, None
       elif x.type == "onto":  return binding, "onto", None, None
       else:
@@ -1365,7 +1344,7 @@ class SQLQuery(FuncSupport):
           return binding, type, 0, type
         else:
           table = self.name_2_table.get(binding.split(".")[0])
-          if table.type == "objs": # Problem! Can be caused by optional triples, since they cannot force table type => try to fix it
+          if table and table.type == "objs": # Problem! Can be caused by optional triples, since they cannot force table type => try to fix it
             for binding2 in x.bindings: # Try to find a better binding
               if binding2 is binding: continue
               table2 = self.name_2_table.get(binding2.split(".")[0])
@@ -1511,13 +1490,7 @@ class SQLRecursivePreliminaryQuery(SQLQuery):
     if self.fixed_vars and prelim_triples: value = self.fixed_vars[0]
     else:                                  value = s if self.fixed == "s" else o
     self.parse_selects([value] + ["'o'"] * self.need_d + [value] * self.need_orig + ["0"] * self.need_nb)
-    #print("USE_IN", self.use_in, self.fixeds, self.fixed, self.non_fixeds, self.non_fixed,  self.vars)
-    #print("PARSE SELECT", [value] + ["'o'"] * self.need_d + [value] * self.need_orig + ["0"] * self.need_nb)
     self.parse_triples(prelim_triples)
-    
-    #print("TABLES", self.tables)
-    #print("VARS :")
-    #for  var in self.vars.values(): print("      ", var.name, ":", var.bindings)
     
     self.finalize_columns()
     self.set_column_names(column_names)

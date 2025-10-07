@@ -11418,7 +11418,68 @@ ORDER BY ?r
     q, r = self.sparql(world, sparql, compare_with_rdflib = False)
     assert r == [[6], [7], [8]]
     
+  def test_187(self):
+    world = self.new_world()
+    onto  = world.get_ontology("http://test.org/onto.owl")
+    
+    with onto:
+      class C(Thing): pass
+      class p(C >> int, FunctionalProperty): pass
+      c1 = C(p = 1)
+      c2 = C(p = 2)
       
+    sparql = """
+SELECT ?c {
+  ?c onto:p ?cp .
+  FILTER NOT EXISTS {
+    ?c2 onto:p ?cp2 .
+    FILTER(?cp2 < ?cp) .
+  }
+}
+"""
+    q, r = self.sparql(world, sparql)
+    assert { i for i, in r } == { c1 }
+
+  def test_188(self):
+    world = self.new_world()
+    onto  = world.get_ontology("http://test.org/onto.owl")
+    
+    with onto:
+      class C(Thing): pass
+      class p(C >> str, FunctionalProperty): pass
+      c1    = C(p = "c1")
+      c2    = C(p = "c2")
+      c2bis = C(p = "c2")
+      
+    sparql = """
+SELECT ?c {
+  ?c onto:p ?p .
+  FILTER NOT EXISTS {
+    ?c2 onto:p ?p2 .
+    FILTER(?c2 != ?c) .
+    FILTER(?p2  = ?p) .
+  }
+}
+"""
+    q, r = self.sparql(world, sparql)
+    assert { i for i, in r } == { c1 }
+    
+    sparql = """
+SELECT ?c {
+  ?c onto:p ?p .
+  FILTER NOT EXISTS {
+    ?c2 onto:p ?p .
+    FILTER(?c2 != ?c) .
+  }
+}
+"""
+    q, r = self.sparql(world, sparql)
+    assert { i for i, in r } == { c1 }
+
+
+
+
+    
 # Add test for Pellet
 for Class in [Test, Paper]:
   if Class:

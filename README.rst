@@ -819,6 +819,7 @@ version 2 - 0.49
   * Fix BOUND() SPARQL function
   * Fix SPARQL queries with 2 recursive parts that refer to each other
   * Fix SPARQL queries with FILTER referring to variables inside a recursive part
+  * Fix FILTER NOT EXISTS in SPARQL when using new variables
     
 
 Links
