@@ -1,4 +1,4 @@
-import sys, os, unittest, tempfile, atexit, datetime, subprocess, multiprocessing
+import sys, os, unittest, tempfile, atexit, datetime, subprocess, multiprocessing, itertools
 from io import StringIO, BytesIO
 
 """
@@ -3901,6 +3901,23 @@ I took a placebo
       assert len(c1.p) == 1
       assert len(c2.p) == 2
     
+  def test_pellet_reasoning_5(self):
+    world = self.new_world()
+    onto  = world.get_ontology("test.owl")
+
+    with onto:
+      class C(Thing): pass
+      class p(Thing >> str): pass
+
+      c = C()
+      escapes = [ "foo", "\n", "\t", "\b", "\r", "\f", "\\", "'", "\"", "\r", "\r\n", "\x01", "\xFF" ]
+      vals = [ ''.join(x) for x in itertools.combinations_with_replacement(escapes, 3) ]
+      for val in vals:
+        c.p.append(val)
+
+      sync_reasoner_pellet(world, infer_property_values = True, infer_data_property_values = True, debug = 0)
+
+      assert set(c.p) == set(vals)
     
   def test_hermit_reasoning_1(self):
     world = self.new_world()

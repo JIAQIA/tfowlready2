@@ -32,6 +32,7 @@ _HERMIT_PROP_REGEXP   = re.compile("^<([^>]+)> \\(known instances:\\s*(.*?)(?:\\
 
 _PELLET_PROP_REGEXP      = re.compile("^PROPINST: ([^ ]+) ([^ ]+) ([^ ]+)$", re.MULTILINE)
 _PELLET_DATA_PROP_REGEXP = re.compile("^DATAPROPVAL: ([^ ]+) ([^ ]+) literal\\((.*),(.*?),(.*?)\\)$", re.MULTILINE)
+_PELLET_STR_ESCAPE_REGEX = re.compile(r"""\\([ntbrf\\'"])|\\([0-7]{3})""")
 
 
 _HERE = os.path.dirname(__file__)
@@ -115,6 +116,35 @@ def _decode(s):
     return s.decode("latin")
     
 
+def _unescape_pellet_str(s):
+  '''
+  Unescape strings escaped by ATerm's (used by Pellet) serialize() method:
+  https://github.com/cwi-swat/aterms/blob/master/aterm-java/src/aterm/pure/AFunImpl.java#L242
+
+  Note that their method irrecoverably mangles non-letter/digit unicode values
+  above \\u00FF e.g. emoji, so we do not attempt to fix these.
+  (See: https://github.com/cwi-swat/aterms/blob/master/aterm-java/src/aterm/pure/AFunImpl.java#L321)
+  '''
+
+  def _replace(m):
+    if m.group(1): # simple escapes
+      c = m.group(1)
+      return {
+        'n': '\n',
+        't': '\t',
+        'b': '\b',
+        'r': '\r',
+        'f': '\f',
+        '\\': '\\',
+        "'": "'",
+        '"': '"',
+      }[c]
+    else: # octal
+      octal_value = int(m.group(2), 8)
+      return chr(octal_value)
+
+  return _PELLET_STR_ESCAPE_REGEX.sub(_replace, s)
+  
 def sync_reasoner_hermit(x = None, infer_property_values = False, debug = 1, keep_tmp_file = False, ignore_unsupported_datatypes = False):
   if   isinstance(x, World):    world = x
   elif isinstance(x, Ontology): world = x.world
@@ -344,6 +374,7 @@ def sync_reasoner_pellet(x = None, infer_property_values = False, infer_data_pro
           python_datatype = owlready2.base._universal_abbrev_2_datatype.get(datatype)
           if   python_datatype is int:   value = int  (value)
           elif python_datatype is float: value = float(value)
+          elif python_datatype is str:   value = _unescape_pellet_str(value)
         if ((not a_storid is None) and
             (not world._has_data_triple_spod(a_storid, prop.storid, value))):
           inferred_data_relations.append((a_storid, prop, value, datatype))
