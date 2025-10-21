@@ -117,25 +117,25 @@ def _decode(s):
     
 
 def _unescape_pellet_str(s):
-  '''
+  """
   Unescape strings escaped by ATerm's (used by Pellet) serialize() method:
   https://github.com/cwi-swat/aterms/blob/master/aterm-java/src/aterm/pure/AFunImpl.java#L242
 
   Note that their method irrecoverably mangles non-letter/digit unicode values
   above \\u00FF e.g. emoji, so we do not attempt to fix these.
   (See: https://github.com/cwi-swat/aterms/blob/master/aterm-java/src/aterm/pure/AFunImpl.java#L321)
-  '''
+  """
 
   def _replace(m):
     if m.group(1): # simple escapes
       c = m.group(1)
       return {
-        'n': '\n',
-        't': '\t',
-        'b': '\b',
-        'r': '\r',
-        'f': '\f',
-        '\\': '\\',
+        "n": "\n",
+        "t": "\t",
+        "b": "\b",
+        "r": "\r",
+        "f": "\f",
+        "\\": "\\",
         "'": "'",
         '"': '"',
       }[c]

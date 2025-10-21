@@ -3911,7 +3911,7 @@ I took a placebo
 
       c = C()
       escapes = [ "foo", "\n", "\t", "\b", "\r", "\f", "\\", "'", "\"", "\r", "\r\n", "\x01", "\xFF" ]
-      vals = [ ''.join(x) for x in itertools.combinations_with_replacement(escapes, 3) ]
+      vals = [ "".join(x) for x in itertools.combinations_with_replacement(escapes, 3) ]
       for val in vals:
         c.p.append(val)
 
