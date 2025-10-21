@@ -3910,7 +3910,7 @@ I took a placebo
       class p(Thing >> str): pass
 
       c = C()
-      escapes = [ "foo", "\n", "\t", "\b", "\r", "\f", "\\", "'", "\"", "\r", "\r\n", "\x01", "\xFF" ]
+      escapes = [ "foo", "\n", "\t", "\b", "\r", "\f", "\\", "'", "\"", "\r", "\r\n", "\x01", "\xFF", "\u01FF" ]
       vals = [ "".join(x) for x in itertools.combinations_with_replacement(escapes, 3) ]
       for val in vals:
         c.p.append(val)

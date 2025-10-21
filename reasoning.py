@@ -122,7 +122,7 @@ def _unescape_pellet_str(s):
   https://github.com/cwi-swat/aterms/blob/master/aterm-java/src/aterm/pure/AFunImpl.java#L242
 
   Note that their method irrecoverably mangles non-letter/digit unicode values
-  above \\u00FF e.g. emoji, so we do not attempt to fix these.
+  above \\u01FF e.g. emoji, so we do not attempt to fix these.
   (See: https://github.com/cwi-swat/aterms/blob/master/aterm-java/src/aterm/pure/AFunImpl.java#L321)
   """
 
