@@ -814,6 +814,7 @@ version 2 - 0.49
 * Optimize SPARQL simple UNION on literals and paramaters
 * Support SPARQL queries using GROUP BY, HAVING, ORDER BY, LIMIT and/or OFFSET in subqueries
 * Support ORDER BY in SPARQL GROUP_CONCAT() aggregate function
+* Permits to customize XMLNS abbreviation for ontologies
 * Bugfixes:
   * Fix usage of OWL classes as individual's attribute value (e.g. individual.attribute = Class)
   * Fix BOUND() SPARQL function
